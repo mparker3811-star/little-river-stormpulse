@@ -1,0 +1,80 @@
+---
+title: "Storm Pulse Through the Little River Stream Network"
+subtitle: "November 20–22, 2024 | Northern California"
+author: Mason Parker
+format:
+  html:
+    embed-resources: true
+    toc: true
+    theme: cosmo
+execute:
+  echo: false
+---
+
+```{r}
+#| include: false
+source("R/route.R",local=TRUE)
+span <- function(x) paste(signif(range(x),4),collapse=" to ")
+```
+
+## Animation results
+
+**Rainfall coverage.** All 63 hourly precipitation bins have observations. Trace amounts count as zero depth. This storm ranked second among 1,070 qualifying events. The larger December 2002 storm lacked usable precipitation observations for three of its 55 hours. All 252 expected quarter-hour discharge observations were available.
+
+At USGS gage 11481200 the highest hourly mean flow was **`r round(max(q),2)` m³/s** at `r stamp(iq)`. The wettest hour delivered `r round(max(p),2)` mm at `r stamp(ip)`. `r if(iq==ip) "Both peaks occurred in the same hour." else sprintf("The flow peak occurred %d hours %s the rain peak.",abs(iq-ip),if(iq>ip) "after" else "before")` Ties use the first maximum.
+
+![Lag is the flow peak hour minus the rain peak hour. The moving line marks the same hour on both plots. The triangle marks the gage.](outputs/storm_animation.gif)
+
+![Static view at peak observed discharge. Wider channels indicate higher Strahler order. Color shows delayed effective rainfall in millimeters. The upper plot shows observed discharge and the lower bars show hourly precipitation.](figures/still.png)
+
+## Storm selection
+
+`r m$selection` `r m$sources` `r m$quality`
+
+## Data preparation
+
+The series spans `r stamp(1)` through `r stamp(n)`, inclusive. All 63 discharge means use four quarter-hour observations per UTC hour. Routine rain reports near minute 53 are assigned to the hour containing the report. The lag compares bin labels. Summing hourly mean flows multiplied by 3,600 seconds gives `r format(sum(q)*3600,big.mark=",",scientific=FALSE)` m³ including baseflow. The hydrograph shows observed discharge only. The original runoff coefficient was independently reproduced using the longer baseflow window described below. The two volumes cover different periods.
+
+## The gage basin
+
+The basin upstream of the gage contains `r nrow(r)` reaches and `r sum(headwater)` headwaters in `r st_crs(r)$Name`. `r m$terrain`
+
+## Network structure and Strahler order
+
+ArcGIS Pro measured line geometry in meters in NAD83 / UTM zone 10N (EPSG 26910). The network check compares those lengths with the exported geometries in R. Projected line lengths span `r span(L)` m. Strahler order ranges from `r span(r$strahler_order)`. Each reach_id labels one directed line from its upstream from_node to its downstream to_node. A headwater has no incoming line. All branches drain to reach `r r$reach_id[end]` with no cycles or splits. The last reach was shortened by 0.50 m to end at the snapped pour point. Its exported endpoint matches that point exactly. The longest upstream route is `r round(max(path_m)/1000,3)` km.
+
+The 1 m DEM supplied elevations at the upstream and downstream vertices, joined by reach ID. Elevations were treated as meters because vertical units were not explicit in the project metadata. Upstream minus downstream elevation divided by length gives decimal slope (`r span(S)`), equivalent to `r span(100*S)` percent. `r if(!is.na(m$slope_review)) m$slope_review else ""`
+
+Of 1,759 reaches shorter than 10 m, 268 (15.2%) had negative slopes. For longer reaches the rate was 153 of 16,941 (0.9%). The steepest positive slope occurred on reach 17885, just 2.5 m long. Short lengths magnify the effect of small elevation differences. These checks cannot establish the cause of each reversal. I retained all signed slopes and used only length for timing.
+
+## Effective precipitation
+
+Effective rainfall is a model input calculated from a basin-wide coefficient. It is not a second observed rainfall series.
+
+`r m$coefficient_basis` Multiplying every hour's rainfall by `r m$C` gives `r round(sum(d$effective_precipitation_mm),2)` mm of calculated effective rain from `r round(sum(p),2)` mm in the reconstructed series.
+
+## Length-based pulse routing
+
+All headwaters receive the same signal. The assumed delay is `r sprintf("%.9f", m$alpha_hr_m)` hours per meter multiplied by reach length. `r m$delay_basis`
+
+At a junction the downstream reach adds its delay to the longest upstream delay. The longest path takes `r round(max(delay),2)` hours. Each line shows effective rain at the displayed time minus its cumulative delay, with linear interpolation between hourly values and zero before the record. The animation includes 74 hourly frames, extending 11 hours beyond the final observation to display delayed pulses. Observed data are not extrapolated. The routing signal outside the event window is set to zero.
+
+## Assumptions and limitations
+
+The observed lag compares two peaks. The routing delay describes travel along the slowest path under one assumption. Rainfall distribution and basin storage can also influence the gage response. This visualization estimates neither physical velocity nor reach discharge, flood depth or inundation.
+
+## Measurements and assumptions
+
+```{r}
+knitr::kable(metrics)
+```
+
+## Data sources and software
+
+- USGS streamgage 11481200.
+- Iowa Environmental Mesonet ACV rainfall archive.
+- USGS Northern California B22 LiDAR.
+- ArcGIS Pro for terrain and network preparation.
+- R and RStudio for analysis and routing.
+- sf and gifski for spatial data and animation.
+- Quarto and knitr for reproducible reporting.

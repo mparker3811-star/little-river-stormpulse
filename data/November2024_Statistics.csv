@@ -1,0 +1,2 @@
+"event_id","storm_start","storm_end","total_precip_in","precip_centroid","peak_q_time","peak_q_cfs","lag_hr","runoff_volume_ft3","runoff_depth_in","runoff_ratio","qc_flag"
+3295,"2024-11-20T03:00:00Z","2024-11-22T17:00:00Z",5.29,"2024-11-21T10:00:13Z","2024-11-21T21:00:00Z",2660,10.9962192816867,284943162.909836,3.01354188780785,0.569667653649876,"OK"
